@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة معمل علي صالح - د. يحيى جسار</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/parse/3.4.1/parse.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        html, body { overflow-x: hidden; width: 100%; }
+        body { background: linear-gradient(135deg, #e0f7fa, #f3e5f5); min-height: 100vh; padding: 20px; color: #333; }
+        .container { max-width: 1200px; width: 100%; margin: 0 auto; padding: 10px; }
+        header { background: linear-gradient(to right, #1a237e, #4a148c); color: white; padding: 30px; border-radius: 20px; margin-bottom: 25px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2); text-align: center; }
+        header h1 { font-size: 2.2rem; margin-bottom: 12px; }
+        .lab-name { font-size: 1.4rem; background: rgba(255,255,255,0.2); padding: 8px 20px; border-radius: 20px; display: inline-block; margin-bottom: 12px; }
+        .sync-status { background: rgba(255, 255, 255, 0.2); padding: 8px 15px; border-radius: 20px; font-size: 0.9rem; margin-top: 10px; display: inline-block; }
+        .sync-status.synced { background: rgba(76, 175, 80, 0.35); }
+        .sync-status.failed { background: rgba(244, 67, 54, 0.45); }
+        .alert-banner { display: none; background: #fff3e0; border: 2px solid #fb8c00; color: #e65100; padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+        .alert-banner.show { display: flex; }
+        .top-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 25px; }
+        .btn { background: linear-gradient(to right, #1a237e, #4a148c); color: white; border: none; padding: 12px 20px; border-radius: 5px; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn.import-btn { background: linear-gradient(to right, #ff6f00, #ff8f00); }
+        .filters-section { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1); margin-bottom: 25px; }
+        .filter-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #4a148c; }
+        select, input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 15px; }
+        .records-section { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1); margin-bottom: 30px; }
+        .section-title { font-size: 1.6rem; color: #1a237e; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #e0f7fa; }
+        .table-wrapper { overflow-x: auto; width: 100%; }
+        .records-table { width: 100%; min-width: 680px; border-collapse: collapse; }
+        .records-table th { background: linear-gradient(to right, #1a237e, #4a148c); color: white; padding: 10px; text-align: right; font-size: 0.9rem; }
+        .records-table td { padding: 9px 10px; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        .status-select { width: auto; min-width: 120px; padding: 6px 8px; font-size: 14px; font-weight: 600; border-radius: 6px; }
+        .no-records { text-align: center; padding: 30px; color: #777; font-style: italic; }
+        .stats-section { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-top: 20px; }
+        .stat-card { background: linear-gradient(to right, #e3f2fd, #f3e5f5); padding: 18px; border-radius: 10px; text-align: center; }
+        .stat-value { font-size: 2.2rem; font-weight: bold; color: #1a237e; margin: 8px 0; }
+        .total-summary { background: linear-gradient(to right, #1a237e, #4a148c); color: white; padding: 15px; border-radius: 8px; text-align: center; margin-top: 20px; }
+        .total-value { font-size: 2rem; font-weight: bold; margin: 6px 0; }
+        .notification { position: fixed; top: 20px; right: 20px; padding: 15px 25px; border-radius: 5px; background: #4caf50; color: white; box-shadow: 0 5px 15px rgba(0,0,0,0.2); transform: translateX(130%); transition: transform 0.35s; z-index: 1000; max-width: 90vw; }
+        .notification.show { transform: translateX(0); }
+        .notification.error { background: #f44336; }
+        .notification.info { background: #0288d1; }
+        .sync-progress { height: 5px; background: #e0e0e0; border-radius: 10px; margin: 0 auto 20px; max-width: 320px; overflow: hidden; }
+        .progress-bar { height: 100%; background: linear-gradient(to right, #4caf50, #8bc34a); width: 0%; transition: width 0.3s; }
+        .nav-tabs { display: flex; justify-content: center; margin-bottom: 20px; gap: 8px; flex-wrap: wrap; }
+        .nav-tab { padding: 12px 25px; background: #f5f5f5; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .nav-tab.active { background: linear-gradient(to right, #1a237e, #4a148c); color: white; }
+        .page { display: none; }
+        .page.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>سجل الحالات (عيادة د. يحيى جسار)</h1>
+            <div class="lab-name">معمل: علي صالح</div>
+            <p>استيراد البيانات، إرسال حالة العمل إلى العيادة، واستقبال التنبيهات</p>
+            <div class="sync-status" id="syncStatus"><i class="fas fa-cloud"></i> <span id="syncStatusText">جاهز للاستيراد</span></div>
+        </header>
+
+        <div id="alertBanner" class="alert-banner">
+            <span><i class="fas fa-bell"></i> <span id="alertBannerText">هل توجد حالات جاهزة؟</span></span>
+            <button id="dismissBannerBtn" class="btn" style="width:auto;padding:6px 12px;font-size:13px;">إغلاق</button>
+        </div>
+
+        <div class="top-actions">
+            <button id="importBtn" class="btn import-btn"><i class="fas fa-download"></i> استيراد الحالات الجديدة</button>
+        </div>
+        <div class="sync-progress"><div class="progress-bar" id="progressBar"></div></div>
+
+        <div class="nav-tabs">
+            <div class="nav-tab active" data-page="records-page"><i class="fas fa-history"></i> سجلات المعمل</div>
+            <div class="nav-tab" data-page="stats-page"><i class="fas fa-chart-bar"></i> الإحصائيات</div>
+        </div>
+
+        <div id="records-page" class="page active">
+            <div class="filters-section">
+                <div class="filter-group">
+                    <label for="filterMonth">تصفية حسب الشهر:</label>
+                    <select id="filterMonth">
+                        <option value="all">جميع الأشهر</option>
+                        <option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option>
+                        <option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option>
+                        <option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option>
+                        <option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filterYear">السنة:</label>
+                    <input type="number" id="filterYear" min="2000" max="2100">
+                </div>
+                <button id="applyFilterBtn" class="btn" style="width:100%;margin-bottom:8px;">تطبيق الفلترة</button>
+                <button id="resetFilterBtn" class="btn" style="width:100%;background:#f44336;">إعادة تعيين</button>
+            </div>
+
+            <div class="records-section">
+                <h2 class="section-title">سجلات عيادة د. يحيى جسار <span id="recordCount" class="sync-status" style="background:#4a148c;color:#fff;">0</span></h2>
+                <div class="table-wrapper">
+                    <table class="records-table">
+                        <thead>
+                            <tr>
+                                <th>التاريخ</th><th>اسم المريض</th><th>نوع العمل</th><th>موقع السن</th><th>الوحدات</th><th>اللون</th><th>رد المعمل</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsTable"></tbody>
+                    </table>
+                    <div id="noRecordsMessage" class="no-records">لا توجد سجلات مستوردة بعد.</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="stats-page" class="page">
+            <div class="filters-section">
+                <div class="filter-group">
+                    <label for="filterMonthStats">تصفية حسب الشهر:</label>
+                    <select id="filterMonthStats">
+                        <option value="all">جميع الأشهر</option>
+                        <option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option>
+                        <option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option>
+                        <option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option>
+                        <option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filterYearStats">السنة:</label>
+                    <input type="number" id="filterYearStats" min="2000" max="2100">
+                </div>
+                <button id="applyFilterBtnStats" class="btn" style="width:100%;margin-bottom:8px;">تطبيق الفلترة</button>
+                <button id="resetFilterBtnStats" class="btn" style="width:100%;background:#f44336;">إعادة تعيين</button>
+            </div>
+            <div class="stats-section">
+                <h2 class="section-title">إحصائيات عيادة د. يحيى جسار</h2>
+                <div id="filterSummary" style="margin-bottom:15px;"></div>
+                <div class="stats-grid" id="statsContainer"></div>
+                <div class="total-summary"><div>الإجمالي الكلي للوحدات</div><div class="total-value" id="totalUnits">0</div></div>
+            </div>
+        </div>
+        <div id="notification" class="notification"></div>
+    </div>
+
+    <script>
+        Parse.initialize("fEuv7Yc4NW4c9M9vT06AUA26iMwE5KK38iEMp0bf", "uOqKSXAz02ZaMM3k5NDKYClUkrTEA0laOoAJnprT");
+        Parse.serverURL = 'https://parseapi.back4app.com/';
+
+        const STORAGE_KEY = 'aliSalehRecords';
+        const BRANCH_NAME = 'علي صالح';
+        const LabNotification = Parse.Object.extend("LabNotification");
+
+        const importBtn = document.getElementById('importBtn');
+        const recordsTable = document.getElementById('recordsTable');
+        const noRecordsMessage = document.getElementById('noRecordsMessage');
+        const recordCount = document.getElementById('recordCount');
+        const notification = document.getElementById('notification');
+        const progressBar = document.getElementById('progressBar');
+        const syncStatus = document.getElementById('syncStatus');
+        const syncStatusText = document.getElementById('syncStatusText');
+        const filterMonth = document.getElementById('filterMonth');
+        const filterYear = document.getElementById('filterYear');
+        const filterMonthStats = document.getElementById('filterMonthStats');
+        const filterYearStats = document.getElementById('filterYearStats');
+        const statsContainer = document.getElementById('statsContainer');
+        const totalUnits = document.getElementById('totalUnits');
+        const filterSummary = document.getElementById('filterSummary');
+        const alertBanner = document.getElementById('alertBanner');
+        const alertBannerText = document.getElementById('alertBannerText');
+
+        const nowDate = new Date();
+        let currentFilter = { month: String(nowDate.getMonth()), year: String(nowDate.getFullYear()) };
+        const arabicMonths = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+        function setDefaultFilters() {
+            const m = String(new Date().getMonth());
+            const y = String(new Date().getFullYear());
+            filterMonth.value = m; filterYear.value = y;
+            filterMonthStats.value = m; filterYearStats.value = y;
+            currentFilter = { month: m, year: y };
+        }
+
+        function showNotification(message, type = 'success') {
+            notification.innerHTML = `<i class="fas fa-bell"></i> ${message}`;
+            notification.className = 'notification show' + (type === 'success' ? '' : ' ' + type);
+            setTimeout(() => notification.classList.remove('show'), 4500);
+        }
+
+        function firePushNotification(title, body) {
+            alertBannerText.textContent = body;
+            alertBanner.classList.add('show');
+            showNotification(`${title}: ${body}`, 'info');
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification(title, { body });
+            }
+        }
+
+        document.getElementById('dismissBannerBtn').addEventListener('click', () => alertBanner.classList.remove('show'));
+
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const pageId = tab.getAttribute('data-page');
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                document.getElementById(pageId).classList.add('active');
+                tab.classList.add('active');
+            });
+        });
+
+        function saveRecordsToLocal(records) {
+            const localRecords = records.map(record => ({
+                objectId: record.id,
+                branch: record.get('branch'),
+                date: record.get('date').toISOString().split('T')[0],
+                patientName: record.get('patientName'),
+                workType: record.get('workType'),
+                toothLocation: record.get('toothLocation'),
+                units: record.get('units'),
+                color: record.get('color'),
+                labStatus: record.get('labStatus') || 'قيد الانتظار'
+            }));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(localRecords));
+            return localRecords.length;
+        }
+
+        function getRecords(filter = {}) {
+            let records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            if (filter.month && filter.month !== 'all') records = records.filter(r => new Date(r.date).getMonth() === parseInt(filter.month, 10));
+            if (filter.year && filter.year !== 'all') records = records.filter(r => new Date(r.date).getFullYear() === parseInt(filter.year, 10));
+            records.sort((a, b) => new Date(b.date) - new Date(a.date));
+            return records;
+        }
+
+        function displayRecords() {
+            const records = getRecords(currentFilter);
+            recordCount.textContent = records.length;
+            if (!records.length) {
+                recordsTable.innerHTML = '';
+                noRecordsMessage.style.display = 'block';
+                return;
+            }
+            noRecordsMessage.style.display = 'none';
+            const options = ['قيد الانتظار', 'جاهز', 'تجريبي', 'مؤقت'];
+            recordsTable.innerHTML = records.map(record => {
+                const cur = record.labStatus || 'قيد الانتظار';
+                const opts = options.map(o => `<option value="${o}" ${o === cur ? 'selected' : ''}>${o}</option>`).join('');
+                return `<tr>
+                    <td>${record.date}</td><td>${record.patientName}</td><td>${record.workType}</td><td>${record.toothLocation}</td><td>${record.units}</td>
+                    <td>${record.color} <span style="display:inline-block;width:18px;height:18px;background:${record.color};border:1px solid #ddd;vertical-align:middle;"></span></td>
+                    <td><select class="status-select" onchange="updateLabStatus('${record.objectId}', this.value)">${opts}</select></td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function updateLabStatus(objectId, newStatus) {
+            try {
+                const LabRecord = Parse.Object.extend("LabRecord");
+                const rec = await new Parse.Query(LabRecord).get(objectId);
+                rec.set("labStatus", newStatus);
+                await rec.save();
+                const localRecords = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(localRecords.map(r => r.objectId === objectId ? { ...r, labStatus: newStatus } : r)));
+                showNotification(`تم إرسال حالة "${newStatus}" إلى العيادة.`);
+            } catch (error) {
+                showNotification('تعذر إرسال الرد: ' + error.message, 'error');
+            }
+        }
+
+        function calculateStats() {
+            const records = getRecords(currentFilter);
+            const workTypes = [' خزف فيتا', ' خزف نورتك', 'طقم جزئي', 'مثبت تقويم', 'طقم كلي', 'تلحيم طقم', 'سن مؤقت', 'تبطين طقم', 'رافع عضه'];
+            const stats = Object.fromEntries(workTypes.map(t => [t, 0]));
+            let total = 0;
+            records.forEach(r => {
+                const u = parseInt(r.units, 10) || 0;
+                stats[r.workType] = (stats[r.workType] || 0) + u;
+                total += u;
+            });
+            statsContainer.innerHTML = Object.entries(stats).map(([t, c]) => `<div class="stat-card"><div class="stat-value">${c}</div><div class="stat-label">${t}</div></div>`).join('');
+            totalUnits.textContent = total;
+            filterSummary.innerHTML = (currentFilter.month === 'all' && currentFilter.year === 'all')
+                ? 'عرض جميع سجلات عيادة د. يحيى جسار'
+                : `الفلترة: ${currentFilter.month !== 'all' ? arabicMonths[currentFilter.month] : ''} ${currentFilter.year !== 'all' ? currentFilter.year : ''}`;
+        }
+
+        async function importLabRecords() {
+            syncStatusText.textContent = 'جاري استيراد البيانات...';
+            progressBar.style.width = '0%';
+            try {
+                const LabRecord = Parse.Object.extend("LabRecord");
+                const query = new Parse.Query(LabRecord);
+                query.equalTo("branch", BRANCH_NAME);
+                query.limit(10000);
+                const results = await query.find();
+                const count = saveRecordsToLocal(results);
+                progressBar.style.width = '100%';
+                syncStatusText.textContent = `تم استيراد ${count} سجل`;
+                syncStatus.className = 'sync-status synced';
+                displayRecords(); calculateStats();
+            } catch (error) {
+                syncStatusText.textContent = 'فشل الاستيراد';
+                syncStatus.className = 'sync-status failed';
+                showNotification('خطأ في الاستيراد: ' + error.message, 'error');
+            }
+        }
+
+        async function checkIncomingClinicAlerts() {
+            if (!navigator.onLine) return;
+            try {
+                const query = new Parse.Query(LabNotification);
+                query.equalTo("targetBranch", BRANCH_NAME);
+                query.equalTo("sender", "clinic");
+                query.equalTo("isRead", false);
+                const alerts = await query.find();
+                let hasNewCases = false;
+                for (const a of alerts) {
+                    const type = a.get("type");
+                    const msg = a.get("message") || (type === "ready_check" ? "هل توجد حالات جاهزة؟" : "توجد حالات جديدة تم إرسالها.");
+                    firePushNotification(type === "ready_check" ? "تنبيه الحالات الجاهزة" : "تنبيه من العيادة", msg);
+                    if (type === "new_cases") hasNewCases = true;
+                    a.set("isRead", true);
+                    await a.save();
+                }
+                if (hasNewCases) await importLabRecords();
+            } catch (_) {}
+        }
+
+        importBtn.addEventListener('click', importLabRecords);
+        document.getElementById('applyFilterBtn').addEventListener('click', () => { currentFilter = { month: filterMonth.value, year: filterYear.value }; displayRecords(); calculateStats(); });
+        document.getElementById('resetFilterBtn').addEventListener('click', () => { setDefaultFilters(); displayRecords(); calculateStats(); });
+        document.getElementById('applyFilterBtnStats').addEventListener('click', () => { currentFilter = { month: filterMonthStats.value, year: filterYearStats.value }; displayRecords(); calculateStats(); });
+        document.getElementById('resetFilterBtnStats').addEventListener('click', () => { setDefaultFilters(); displayRecords(); calculateStats(); });
+
+        setDefaultFilters();
+        displayRecords(); calculateStats();
+        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+        checkIncomingClinicAlerts();
+        window.addEventListener('online', checkIncomingClinicAlerts);
+    </script>
+</body>
+</html>
